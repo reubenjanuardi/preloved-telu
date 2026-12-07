@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PreLoved Tel-U
 
-## Getting Started
+PWA marketplace barang preloved khusus mahasiswa Telkom University. Konteks dan keputusan: `IDEA.md`, `PRD PreLoved Tel-U.md`.
 
-First, run the development server:
+Next.js 16 (App Router, build `--webpack` untuk Serwist) · Supabase (Postgres + RLS + Auth) · Cloudflare R2 · 9router (OpenAI compatible) + AI SDK.
+
+## Jalankan lokal
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # isi
 pnpm dev
-# or
-bun dev
+pnpm test:db                 # uji skema + aturan bisnis di postgres:16 (butuh Docker)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup layanan (sekali)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Supabase**
+   - Jalankan `supabase/migrations/20261207000000_init.sql` (SQL Editor atau `supabase db push`).
+   - Auth > Sign In / Providers > Email: aktifkan *Confirm email*.
+   - Auth > Email Templates > *Confirm signup*: ganti isi dengan kode OTP, mis. `Kode verifikasi PreLoved Tel-U: {{ .Token }}`. Tanpa ini email berisi link, bukan kode 6 digit.
+   - Auth > SMTP Settings: Resend (`smtp.resend.com`, port 465, user `resend`, password = API key Resend). Domain pengirim harus terverifikasi di Resend.
+   - Auth > URL Configuration: Site URL `https://preloved.reubenjanuardi.my.id`.
+   - Admin: `ADMIN_PASSWORD=... node --env-file=.env.local scripts/buat-admin.mjs admin@telkomuniversity.ac.id "Nama"`.
+2. **Cloudflare R2**: bucket `preloved`, custom domain `img.preloved.reubenjanuardi.my.id`, API token Object Read & Write, CORS:
+   ```json
+   [{ "AllowedOrigins": ["https://preloved.reubenjanuardi.my.id", "http://localhost:3000"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+   ```
+3. **9router**: buat API key, pilih model yang menerima gambar, isi `AI_MODEL` dengan ID dari `GET /v1/models`. Jangan pakai provider berbasis akun langganan pribadi (lihat Risiko di PRD).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploy
 
-## Learn More
+```bash
+docker build -t ghcr.io/reubenjanuardi/preloved-telu:latest \
+  --build-arg NEXT_PUBLIC_SUPABASE_URL=... \
+  --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=... \
+  --build-arg NEXT_PUBLIC_R2_PUBLIC_URL=https://img.preloved.reubenjanuardi.my.id .
+docker push ghcr.io/reubenjanuardi/preloved-telu:latest
+```
 
-To learn more about Next.js, take a look at the following resources:
+Di VPS: salin `deploy/docker-compose.yml` ke `/opt/stacks/preloved/`, buat `.env` (isi seperti `.env.example`), `docker compose up -d`, lalu tambahkan public hostname di Cloudflare Zero Trust: `preloved.reubenjanuardi.my.id -> http://172.19.0.1:3100`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Pemetaan class diagram
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Operasi | Implementasi |
+| --- | --- |
+| `daftar()`, `verifikasiEmail()`, `login()`, `logout()` | `src/app/actions.ts` + Supabase Auth; domain dicek juga di trigger `handle_new_user` |
+| `tambahBarang()`, `ubahBarang()`, `hapusBarang()` | `src/app/actions.ts` + RLS `barang` |
+| `cariBarang()` | `src/app/(app)/cari/page.tsx` |
+| `buatDeskripsiAI()`, `sarankanHargaAI()` | `src/app/api/ai/barang/route.ts` |
+| `ajukanTransaksi()`, `pilihTitikCOD()`, `konfirmasiTransaksi()` | fungsi SQL `ajukan_transaksi`, `terima_transaksi`, `batalkan_transaksi`, `konfirmasi_transaksi` |
+| `beriRating()` | fungsi SQL `beri_rating` + trigger rata-rata |
+| `kirimLaporan()`, `tindakLanjutiLaporan()` | `src/app/actions.ts` + fungsi SQL `tindak_lanjuti_laporan` |

@@ -1,0 +1,35 @@
+# /opt/stacks/preloved/docker-compose.yml
+#
+# network_mode host supaya app memanggil 9router di http://localhost:20128/v1 (9router bind 127.0.0.1).
+# UFW di VPS nonaktif, jadi app TIDAK boleh listen di 0.0.0.0. App bind ke gateway hosiana_network
+# (172.19.0.1) yang hanya bisa dijangkau container di network itu, termasuk cloudflared-tunnel.
+# Public hostname di Cloudflare Zero Trust:
+#     preloved.reubenjanuardi.my.id  ->  http://172.19.0.1:3100
+#
+#   docker compose pull && docker compose up -d
+name: preloved
+
+services:
+  app:
+    image: ${PRELOVED_IMAGE:-ghcr.io/reubenjanuardi/preloved-telu:latest}
+    container_name: preloved-app
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 172.19.0.1
+      PORT: "3100"
+      AI_BASE_URL: http://localhost:20128/v1
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://172.19.0.1:3100/login').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -6,14 +6,14 @@ import { ajukanTransaksi } from "@/app/actions";
 import { AjukanForm } from "./ajukan-form";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { requireMahasiswa } from "@/lib/auth";
+import { getProfil } from "@/lib/auth";
 import { rupiah, STATUS_TRANSAKSI, type Barang } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function DetailBarang({ params }: PageProps<"/barang/[id]">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const me = await requireMahasiswa();
+  const me = await getProfil();
   const supabase = await createClient();
   const { data: b } = await supabase
     .from("barang")
@@ -22,12 +22,13 @@ export default async function DetailBarang({ params }: PageProps<"/barang/[id]">
     .maybeSingle<Barang & { penjual: { id: string; nama: string; rating_rata_rata: number | null } }>();
   if (!b) notFound();
 
-  const milikSendiri = b.penjual_id === me.id;
+  const milikSendiri = b.penjual_id === me?.id;
+  const kosong = Promise.resolve({ data: null });
   const [{ data: titik }, { data: trx }, { data: noHp }, { count: jmlRating }] = await Promise.all([
-    supabase.from("titik_cod").select("id, nama_lokasi, gedung").order("id"),
-    supabase.from("transaksi").select("id, status").eq("barang_id", id).eq("pembeli_id", me.id).neq("status", "dibatalkan").maybeSingle(),
-    supabase.rpc("kontak_penjual", { p_barang_id: id }),
-    supabase.from("rating").select("*", { count: "exact", head: true }).eq("penjual_id", b.penjual_id),
+    me ? supabase.from("titik_cod").select("id, nama_lokasi, gedung").order("id") : kosong,
+    me ? supabase.from("transaksi").select("id, status").eq("barang_id", id).eq("pembeli_id", me.id).neq("status", "dibatalkan").maybeSingle() : kosong,
+    me ? supabase.rpc("kontak_penjual", { p_barang_id: id }) : kosong,
+    supabase.from("rating").select("id", { count: "exact", head: true }).eq("penjual_id", b.penjual_id),
   ]);
 
   return (
@@ -58,7 +59,9 @@ export default async function DetailBarang({ params }: PageProps<"/barang/[id]">
           )}
         </div>
 
-        {milikSendiri ? (
+        {!me ? (
+          <Link href={`/login?next=/barang/${b.id}`} className={buttonVariants({ size: "lg" })}>Masuk untuk memesan</Link>
+        ) : milikSendiri ? (
           <Link href={`/barang-saya/${b.id}`} className={buttonVariants({ variant: "outline", size: "lg" })}>Ubah barang</Link>
         ) : trx ? (
           <p className="rounded-lg bg-secondary p-3 text-sm">

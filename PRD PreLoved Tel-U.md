@@ -28,10 +28,11 @@ Sumber analisis: materi tim SA "Rev Studi Kasus PreLoved Tel-U" (fakta, hasil ku
 
 ## Aktor dan hak akses
 
-Aplikasi punya dua jenis akun: mahasiswa dan admin. Satu akun mahasiswa bisa berperan sebagai penjual maupun pembeli, tergantung aktivitas yang sedang dilakukan, sehingga di database keduanya disimpan dalam satu tabel pengguna.
+Aplikasi punya dua jenis akun: mahasiswa dan admin. Pengunjung tanpa login boleh menjelajah katalog, pencarian, dan detail barang, tetapi semua aktivitas (menjual, memesan, rating, melapor) wajib login dengan akun kampus. Satu akun mahasiswa bisa berperan sebagai penjual maupun pembeli, tergantung aktivitas yang sedang dilakukan, sehingga di database keduanya disimpan dalam satu tabel pengguna.
 
 | Aktor | Jenis akun | Email | Hak akses (use case) |
 | --- | --- | --- | --- |
+| Pengunjung | Tanpa akun | - | UC-06 Cari barang dan melihat detail barang (hanya baca). Nomor HP penjual tidak pernah tampil. |
 | Penjual | Mahasiswa | @student.telkomuniversity.ac.id | UC-01 Registrasi, UC-02 Login, UC-03 Tambah barang, UC-04 Ubah barang, UC-05 Hapus barang, UC-08 Pilih titik COD (menerima atau menolak pengajuan) |
 | Pembeli | Mahasiswa | @student.telkomuniversity.ac.id | UC-01 Registrasi, UC-02 Login, UC-06 Cari barang, UC-07 Ajukan transaksi, UC-08 Pilih titik COD, UC-09 Konfirmasi barang diterima, UC-10 Beri rating, UC-11 Kirim laporan |
 | Admin | Admin | @telkomuniversity.ac.id | UC-02 Login, UC-12 Menindaklanjuti laporan |
@@ -61,7 +62,7 @@ Tiga NFR dari materi tim SA, masing masing dengan target terukur dan cara memenu
 | NFR | Kebutuhan | Dasar | Target | Cara memenuhi |
 | --- | --- | --- | --- | --- |
 | Performa | Sistem harus memuat setiap halaman dalam waktu maksimal 3 detik. | K10 | ≤ 3 detik per halaman lewat jaringan 4G | Foto dikompres di browser sebelum diunggah (maksimal sekitar 1 MB). Gambar ditampilkan dengan `next/image` dan ukuran responsif. Katalog dirender di server dengan pagination. Aset statis di-cache oleh service worker. |
-| Keamanan | Sistem harus hanya dapat digunakan oleh pengguna yang login dengan akun kampus. | K11 | 100% halaman aplikasi wajib login akun kampus | Middleware Next.js mengarahkan pengguna tanpa sesi ke halaman login. Row Level Security di Supabase membatasi data per pengguna. Nomor HP penjual hanya tampil ke pembeli setelah transaksi diajukan. API key AI dan R2 hanya ada di server. |
+| Keamanan | Sistem harus hanya dapat digunakan oleh pengguna yang login dengan akun kampus. | K11 | Semua aktivitas (jual, pesan, rating, lapor, profil, admin) wajib login akun kampus; pengunjung hanya bisa melihat katalog, pencarian, dan detail barang | Proxy Next.js (`src/proxy.ts`) mengarahkan pengguna tanpa sesi ke halaman login untuk halaman aksi, lalu kembali ke halaman asal setelah login. Row Level Security di Supabase membatasi data per pengguna. Nomor HP penjual hanya tampil ke pembeli setelah transaksi diajukan. API key AI dan R2 hanya ada di server. |
 | Ketersediaan | Sistem harus dapat diakses melalui semua jenis perangkat dan browser dalam bentuk PWA. | K12 | Bisa dibuka dan di-install di Android, iOS, dan laptop pada Chrome, Safari, Firefox, Edge | Web app manifest bawaan Next.js (`app/manifest.ts`), service worker dengan Serwist, HTTPS di domain sendiri, layout responsif mobile first. |
 
 ## Aturan bisnis
@@ -196,15 +197,15 @@ Aplikasi Next.js dan 9router berjalan di VPS yang sama, Supabase menangani datab
 
 ## Peta halaman
 
-Semua halaman kecuali registrasi dan login wajib sesi login (NFR Keamanan).
+Beranda, pencarian, dan detail barang bisa dibuka tanpa login (hanya lihat). Halaman lain wajib sesi login (NFR Keamanan). Tombol aksi di halaman publik, misalnya ajukan transaksi, mengarahkan pengunjung ke login terlebih dahulu.
 
 | Route | Halaman | Akses | Use case |
 | --- | --- | --- | --- |
 | `/register` | Registrasi dan input kode OTP | Publik | UC-01 |
 | `/login` | Login | Publik | UC-02 |
-| `/` | Beranda dan katalog barang terbaru | Mahasiswa | UC-06 |
-| `/cari` | Pencarian nama dan filter kategori | Mahasiswa | UC-06 |
-| `/barang/[id]` | Detail barang, rating penjual, tombol ajukan transaksi | Mahasiswa | UC-07, UC-08 |
+| `/` | Beranda dan katalog barang terbaru | Publik | UC-06 |
+| `/cari` | Pencarian nama dan filter kategori | Publik | UC-06 |
+| `/barang/[id]` | Detail barang dan rating penjual (publik); ajukan transaksi dan nomor HP penjual (mahasiswa login) | Publik / Mahasiswa | UC-07, UC-08 |
 | `/jual` | Form tambah barang dengan tombol "Buat dengan AI" | Mahasiswa | UC-03 |
 | `/barang-saya` | Daftar barang milik penjual, ubah dan hapus | Mahasiswa | UC-04, UC-05 |
 | `/transaksi` | Daftar transaksi sebagai pembeli dan penjual, terima, tolak, batalkan, konfirmasi barang diterima, beri rating | Mahasiswa | UC-07, UC-09, UC-10 |
@@ -228,7 +229,7 @@ Prototype dianggap selesai jika 12 test case dari materi tim SA lolos.
 | TC-08 | FR-08 | Black box | Beri rating sebelum dan sesudah transaksi selesai | Rating hanya bisa diberikan setelah transaksi Selesai |
 | TC-09 | FR-09 | Black box | Kirim laporan beserta bukti | Laporan masuk ke admin dengan status Menunggu |
 | TC-10 | Performa | Performance test | Ukur waktu muat beranda, katalog, dan detail barang lewat jaringan 4G dengan Lighthouse | Setiap halaman termuat ≤ 3 detik |
-| TC-11 | Keamanan | Security test | Akses aplikasi tanpa login, lalu coba masuk dengan email non kampus | Akses ditolak dan diarahkan ke halaman login |
+| TC-11 | Keamanan | Security test | Tanpa login: buka beranda, cari, dan detail barang, lalu buka `/jual`, `/transaksi`, dan tekan ajukan transaksi; kemudian coba masuk dengan email non kampus | Katalog, pencarian, dan detail barang bisa dilihat tanpa nomor HP penjual; halaman aksi diarahkan ke login; email non kampus ditolak |
 | TC-12 | Ketersediaan | Compatibility test | Buka dan pasang PWA di Android, iOS, dan laptop pada Chrome, Safari, Firefox, dan Edge | Aplikasi berjalan normal di semua kombinasi |
 
 Tambahan untuk aturan bisnis baru: uji alternate flow 5a dengan mematikan 9router (form harus beralih ke isian manual), dan pastikan nomor HP penjual tidak tampil sebelum transaksi diajukan.
@@ -256,3 +257,4 @@ Tambahan untuk aturan bisnis baru: uji alternate flow 5a dengan mematikan 9route
 - [x] Barang dengan transaksi aktif tidak bisa dihapus
 - [x] Login email dan password, OTP hanya saat registrasi
 - [x] Domain foto R2: img.preloved.reubenjanuardi.my.id (DNS di Cloudflare)
+- [x] Pengunjung tanpa login boleh menjelajah katalog, pencarian, dan detail barang; semua aksi wajib login

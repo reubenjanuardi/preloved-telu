@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { House, Plus, Receipt, Search, User } from "lucide-react";
-import { requireMahasiswa } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { buttonVariants } from "@/components/ui/button";
+import { getProfil } from "@/lib/auth";
 
 const NAV = [
   { href: "/", label: "Beranda", icon: House },
@@ -11,15 +13,19 @@ const NAV = [
 ];
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  await requireMahasiswa();
+  const me = await getProfil();
+  if (me?.role === "admin") redirect("/admin/laporan");
   return (
     <>
       <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-12 max-w-4xl items-center justify-between px-4">
           <Link href="/" className="font-bold text-primary">PreLoved Tel-U</Link>
-          <nav className="hidden gap-4 text-sm sm:flex">
-            {NAV.map((n) => <Link key={n.href} href={n.href} className="hover:text-primary">{n.label}</Link>)}
-            <Link href="/barang-saya" className="hover:text-primary">Barang Saya</Link>
+          <nav className="flex items-center gap-4 text-sm">
+            <span className="hidden gap-4 sm:flex">
+              {NAV.map((n) => <Link key={n.href} href={n.href} className="hover:text-primary">{n.label}</Link>)}
+              {me && <Link href="/barang-saya" className="hover:text-primary">Barang Saya</Link>}
+            </span>
+            {!me && <Link href="/login" className={buttonVariants({ size: "sm" })}>Masuk</Link>}
           </nav>
         </div>
       </header>

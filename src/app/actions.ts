@@ -7,6 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getProfil } from "@/lib/auth";
 import { EMAIL_KAMPUS, EMAIL_MAHASISWA, KATEGORI, KONDISI, fotoMilik, type FormState } from "@/lib/data";
 
+// cegah open redirect: hanya path internal
+const amanNext = (n: string) => (n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/");
+
 const pesan = (e: unknown) => (e && typeof e === "object" && "message" in e ? String(e.message) : "Terjadi kesalahan");
 
 // ---------- UC-01 Registrasi ----------
@@ -46,11 +49,12 @@ export async function verifikasiEmail(_: FormState, fd: FormData): Promise<FormS
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
+  const next = String(fd.get("next") ?? "/");
   if (!EMAIL_KAMPUS.test(email)) return { error: "Hanya akun kampus Telkom University yang bisa masuk" };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: error.code === "email_not_confirmed" ? "Email belum diverifikasi" : "Email atau password salah" };
-  redirect("/");
+  redirect(amanNext(next));
 }
 
 export async function logout() {

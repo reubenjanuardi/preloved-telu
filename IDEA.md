@@ -127,7 +127,7 @@ Satu akun mahasiswa bisa berperan sebagai penjual dan pembeli.
 | TC-08 | Rating sebelum dan sesudah transaksi Selesai | Rating hanya bisa setelah Selesai |
 | TC-09 | Kirim laporan dengan bukti | Laporan masuk ke admin dengan status Menunggu |
 | TC-10 | Lighthouse 4G pada beranda, katalog, dan detail | ≤ 3 detik |
-| TC-11 | Akses tanpa login, lalu masuk dengan email non kampus | Ditolak dan diarahkan ke login |
+| TC-11 | Tanpa login buka katalog lalu halaman aksi; masuk dengan email non kampus | Katalog bisa dilihat; aksi diarahkan ke login; email non kampus ditolak |
 | TC-12 | Install PWA di Android, iOS, dan laptop (Chrome, Safari, Firefox, Edge) | Berjalan normal |
 
 Uji tambahan:
@@ -243,15 +243,15 @@ Operasi di class diagram jadi server action atau API route dengan nama yang sama
 
 ## 6. Peta halaman
 
-Semua halaman wajib login, kecuali `/register` dan `/login`. Middleware mengarahkan pengguna tanpa sesi ke `/login`.
+`/`, `/cari`, dan `/barang/[id]` bisa dijelajahi tanpa login (hanya lihat, nomor HP penjual tetap tersembunyi). Semua aksi dan halaman lain wajib login; proxy (`src/proxy.ts`) mengarahkan ke `/login?next=...` lalu kembali ke halaman asal.
 
 | Route | Isi | Akses |
 | --- | --- | --- |
 | `/register` | Registrasi dan input OTP | Publik |
 | `/login` | Login | Publik |
-| `/` | Beranda dan katalog barang terbaru | Mahasiswa |
-| `/cari` | Pencarian nama dan filter kategori | Mahasiswa |
-| `/barang/[id]` | Detail barang, rating penjual, ajukan transaksi dan pilih titik COD | Mahasiswa |
+| `/` | Beranda dan katalog barang terbaru | Publik |
+| `/cari` | Pencarian nama dan filter kategori | Publik |
+| `/barang/[id]` | Detail barang, rating penjual (publik); ajukan transaksi dan pilih titik COD (login) | Publik / Mahasiswa |
 | `/jual` | Form tambah barang dan "Buat dengan AI" | Mahasiswa |
 | `/barang-saya` | Daftar barang milik penjual, ubah dan hapus | Mahasiswa |
 | `/transaksi` | Transaksi sebagai pembeli dan penjual: terima, tolak, batalkan, "Barang Diterima", rating | Mahasiswa |

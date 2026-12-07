@@ -12,6 +12,7 @@ grant usage on schema auth, public to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 
 \i /migrations/20261207000000_init.sql
+\i /migrations/20261207010000_explore_publik.sql
 
 -- otomatis di Supabase via default privileges; di sini manual
 grant select, insert, delete on barang, laporan to authenticated;
@@ -127,9 +128,22 @@ select tindak_lanjuti_laporan('20000000-0000-0000-0000-000000000001', 'diproses'
 reset role;
 do $$ begin assert (select status from laporan) = 'diproses'; end $$;
 
--- ---- K11: anon tidak bisa apa-apa ----
+-- ---- pengunjung tanpa login: hanya lihat barang tersedia, tidak bisa aksi apa pun ----
+grant execute on function expect_error to anon;
 set role anon;
-select expect_error($$select * from barang$$, 'permission denied');
+do $$ begin
+  assert (select count(*) from barang) = 1, 'anon harus hanya melihat barang tersedia';
+  assert (select nama from profiles where id = '00000000-0000-0000-0000-00000000000a') = 'Penjual';
+  assert (select count(*) from rating) = 1;
+end $$;
+select expect_error($$select email from profiles$$, 'permission denied');
+select expect_error($$select no_hp from profiles$$, 'permission denied');
+select expect_error($$select ulasan from rating$$, 'permission denied');
+select expect_error($$select * from transaksi$$, 'permission denied');
+select expect_error($$select * from laporan$$, 'permission denied');
+select expect_error($$select kontak_penjual('10000000-0000-0000-0000-000000000003')$$, 'permission denied');
+select expect_error($$select ajukan_transaksi('10000000-0000-0000-0000-000000000003', 1::smallint)$$, 'permission denied');
+select expect_error($$insert into barang (penjual_id, nama, kategori, kondisi, foto_url, deskripsi, harga) values ('00000000-0000-0000-0000-00000000000a', 'Hack', 'Lainnya', 'Baik', 'x', 'x', 1)$$, 'permission denied');
 reset role;
 
 \echo 'SEMUA UJI LULUS'

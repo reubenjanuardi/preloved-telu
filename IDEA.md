@@ -187,7 +187,7 @@ PRD lengkap ada di Claude Doc "PRD PreLoved Tel-U": https://claude.ai/artifact/E
 | DB | Supabase Postgres + Row Level Security |
 | Auth | Supabase Auth + **Resend** sebagai custom SMTP |
 | Foto | **Cloudflare R2**, upload langsung dari browser lewat presigned URL `PUT`, custom domain `img.preloved.reubenjanuardi.my.id` |
-| AI | **DeepSeek V4.1 Flash** lewat **9router** di VPS (OpenAI compatible, `http://localhost:20128/v1`) + Vercel AI SDK (`@ai-sdk/openai-compatible`, `generateObject` + zod) |
+| AI | **`oc/deepseek-v4.1-flash-free`** (DeepSeek V4.1 Flash) lewat **9router** di VPS (OpenAI compatible) + Vercel AI SDK (`@ai-sdk/openai-compatible`, `generateText` + zod). `cbai/deepseek-v4.1-flash` ditolak: menerima gambar tapi mengabaikan format balasan |
 | Hosting | **VPS milik Reuben**: Next.js `output: 'standalone'` (PM2 atau Docker) di belakang Caddy (HTTPS otomatis) |
 | Domain | `preloved.reubenjanuardi.my.id` (DNS di Cloudflare) |
 
@@ -209,7 +209,7 @@ PRD lengkap ada di Claude Doc "PRD PreLoved Tel-U": https://claude.ai/artifact/E
 
 1. Browser mengirim nama, kategori, kondisi, dan URL foto.
 2. API route memanggil 9router dengan input teks dan gambar.
-3. Model mengembalikan JSON `{ deskripsi, hargaSaran }` (harga dalam Rupiah).
+3. 9router/DeepSeek tidak mendukung `responseFormat` JSON-schema, jadi model diminta membalas `HARGA: <angka>` di baris pertama lalu 3 kalimat deskripsi; API route mem-parse dengan regex + zod.
 4. Jika error atau timeout, API route mengembalikan `502 { error: 'AI_GAGAL' }`, dan UI beralih ke isian manual (alternate flow 5a).
 
 **Konfigurasi wajib**
@@ -217,7 +217,7 @@ PRD lengkap ada di Claude Doc "PRD PreLoved Tel-U": https://claude.ai/artifact/E
 - Custom SMTP Resend di Supabase. Pengirim bawaan Supabase hanya mengirim ke anggota tim project dan dibatasi 2 email per jam. Domain pengirim harus diverifikasi di Resend.
 - CORS bucket R2 mengizinkan domain app untuk metode `PUT`. Custom domain bucket R2 dipasang di Cloudflare.
 - Secret (Supabase service key, kredensial R2, API key 9router) hanya di server, tanpa prefix `NEXT_PUBLIC_`.
-- Provider DeepSeek di 9router harus versi yang menerima gambar. Fallback 9router tidak boleh beralih ke model teks saja.
+- Provider DeepSeek di 9router harus versi yang menerima gambar **dan** mematuhi format balasan. Fallback 9router tidak boleh beralih ke model teks saja.
 - Project Supabase free tier di-pause setelah 7 hari tidak aktif. Pakai app secara rutin sebelum acara.
 
 ## 5. Model data

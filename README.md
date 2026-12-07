@@ -26,7 +26,7 @@ pnpm test:db                 # uji skema + aturan bisnis di postgres:16 (butuh D
    ```json
    [{ "AllowedOrigins": ["https://preloved.reubenjanuardi.my.id", "http://localhost:3000"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
    ```
-3. **9router**: buat API key, pilih model yang menerima gambar, isi `AI_MODEL` dengan ID dari `GET /v1/models`. Jangan pakai provider berbasis akun langganan pribadi (lihat Risiko di PRD).
+3. **9router**: buat API key, isi `AI_MODEL` dengan ID dari `GET /v1/models`. Syarat: model menerima gambar **dan** mematuhi format balasan. `oc/deepseek-v4.1-flash-free` lolos; `cbai/deepseek-v4.1-flash` menerima gambar tapi mengabaikan instruksi format dan tidak mendukung `responseFormat`. Jangan pakai provider berbasis akun langganan pribadi (lihat Risiko di PRD).
 
 ## Deploy
 

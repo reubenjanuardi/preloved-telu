@@ -21,4 +21,10 @@ if (error) {
   console.error(error.message);
   process.exit(1);
 }
+// Trigger membuat profil dengan role mahasiswa; di sini dinaikkan ke admin.
+const { error: e2 } = await supabase.from("profiles").update({ role: "admin" }).eq("id", data.user.id);
+if (e2) {
+  console.error("User dibuat tapi role gagal dinaikkan:", e2.message);
+  process.exit(1);
+}
 console.log("Admin dibuat:", data.user.id);

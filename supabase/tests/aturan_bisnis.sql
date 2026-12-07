@@ -13,6 +13,7 @@ grant execute on function auth.uid() to anon, authenticated;
 
 \i /migrations/20261207000000_init.sql
 \i /migrations/20261207010000_explore_publik.sql
+\i /migrations/20261207020000_admin_domain.sql
 
 -- otomatis di Supabase via default privileges; di sini manual
 grant select, insert, delete on barang, laporan to authenticated;
@@ -30,13 +31,16 @@ grant execute on function expect_error to authenticated;
 
 -- ---- TC-01: domain kampus ----
 select expect_error($$insert into auth.users (email) values ('a@gmail.com')$$, 'Hanya email');
-select expect_error($$insert into auth.users (email) values ('dosen@telkomuniversity.ac.id')$$, 'Hanya email');
+
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'penjual@student.telkomuniversity.ac.id', '{"nama":"Penjual","no_hp":"0811"}'),
   ('00000000-0000-0000-0000-00000000000b', 'pembeli@student.telkomuniversity.ac.id', '{"nama":"Pembeli"}'),
   ('00000000-0000-0000-0000-00000000000c', 'pembeli2@student.telkomuniversity.ac.id', '{}');
-insert into auth.users (id, email, raw_app_meta_data) values
-  ('00000000-0000-0000-0000-0000000000ad', 'admin@telkomuniversity.ac.id', '{"role":"admin"}');
+-- staf kampus boleh ada, tapi role default mahasiswa; admin dinaikkan lewat service key
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000ad', 'admin@telkomuniversity.ac.id', '{"nama":"Admin"}');
+do $$ begin assert (select role from profiles where email = 'admin@telkomuniversity.ac.id') = 'mahasiswa'; end $$;
+update profiles set role = 'admin' where email = 'admin@telkomuniversity.ac.id';
 do $$ begin assert (select role from profiles where email = 'admin@telkomuniversity.ac.id') = 'admin'; end $$;
 
 -- ---- sebagai penjual ----

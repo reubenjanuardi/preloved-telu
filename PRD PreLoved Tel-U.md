@@ -170,7 +170,7 @@ Aplikasi Next.js dan 9router berjalan di VPS yang sama, Supabase menangani datab
 | Database | Supabase Postgres + Row Level Security | Data aplikasi dan pembatasan akses per pengguna |
 | Autentikasi | Supabase Auth + Resend (custom SMTP) | Registrasi, OTP verifikasi email kampus, login, logout |
 | Penyimpanan foto | Cloudflare R2 | Foto barang dan bukti laporan, diunggah langsung dari browser lewat presigned URL |
-| AI | DeepSeek V4.1 Flash lewat 9router di VPS (endpoint OpenAI compatible) + Vercel AI SDK | Deskripsi dan saran harga dari teks dan foto barang |
+| AI | `oc/deepseek-v4.1-flash-free` (DeepSeek V4.1 Flash) lewat 9router di VPS (endpoint OpenAI compatible) + Vercel AI SDK | Deskripsi dan saran harga dari teks dan foto barang |
 | Hosting | VPS: Next.js standalone (PM2 atau Docker) di belakang Caddy | HTTPS otomatis di preloved.reubenjanuardi.my.id |
 
 ### Alur unggah foto
@@ -183,8 +183,8 @@ Aplikasi Next.js dan 9router berjalan di VPS yang sama, Supabase menangani datab
 ### Alur fitur AI (UC-03 langkah 4 sampai 6)
 
 1. Browser mengirim nama, kategori, kondisi, dan URL foto ke API route `/api/ai/barang`.
-2. API route memanggil 9router di `http://localhost:20128/v1` memakai model DeepSeek V4.1 Flash, yang mendukung input teks dan gambar. Provider di 9router yang melayani model ini harus versi yang menerima gambar, dan fallback 9router tidak boleh beralih ke model teks saja.
-3. Model mengembalikan JSON berisi deskripsi dan saran harga dalam Rupiah.
+2. API route memanggil 9router di `http://localhost:20128/v1` memakai model `oc/deepseek-v4.1-flash-free`, yang menerima input teks dan gambar. Provider di 9router yang melayani model ini harus menerima gambar, dan fallback 9router tidak boleh beralih ke model teks saja.
+3. 9router tidak mendukung `responseFormat` JSON-schema (`cbai/deepseek-v4.1-flash` juga mengabaikan instruksi JSON), jadi model diminta membalas baris `HARGA: <angka>` lalu deskripsi, dan API route mem-parse hasilnya menjadi deskripsi dan saran harga Rupiah.
 4. Jika gagal atau melewati batas waktu, API route mengembalikan error dan form beralih ke pengisian manual (alternate flow 5a).
 
 ### Konfigurasi wajib
@@ -241,7 +241,7 @@ Tambahan untuk aturan bisnis baru: uji alternate flow 5a dengan mematikan 9route
 | Risiko | Dampak | Mitigasi |
 | --- | --- | --- |
 | Email OTP ke domain kampus masuk spam atau ditolak | Registrasi gagal saat demo | Verifikasi domain pengirim di Resend, tes ke email kampus sejak awal, siapkan akun demo yang sudah terverifikasi |
-| 9router lambat, mati, atau model tidak mendukung gambar | Fitur AI gagal | Batas waktu di API route, alternate flow 5a, uji model sebelum demo |
+| 9router lambat, mati, model tidak mendukung gambar, atau model mengabaikan format balasan | Fitur AI gagal | Batas waktu di API route, alternate flow 5a, uji model sebelum demo |
 | 9router tersambung ke akun langganan pribadi (misalnya Claude Code, Codex, Copilot) | Melanggar ketentuan layanan provider dan akun bisa diblokir | Arahkan model aplikasi ke provider berbasis API key atau model gratis yang boleh dipakai untuk aplikasi |
 | Project Supabase free tier di-pause | Aplikasi tidak bisa diakses | Pakai aplikasi beberapa hari sebelum acara |
 | RAM VPS kecil | `next build` gagal | Build di laptop atau GitHub Actions, kirim hasil ke VPS |
@@ -250,7 +250,7 @@ Tambahan untuk aturan bisnis baru: uji alternate flow 5a dengan mematikan 9route
 ### Pertanyaan terbuka
 
 - [x] Domain aplikasi: preloved.reubenjanuardi.my.id
-- [x] Model AI: DeepSeek V4.1 Flash lewat 9router
+- [x] Model AI: `oc/deepseek-v4.1-flash-free` lewat 9router (DeepSeek V4.1 Flash; `cbai/...` ditolak karena mengabaikan format)
 - [x] Daftar kategori dan kondisi barang (lihat Aturan bisnis)
 - [x] Titik COD di area dalam kampus (lihat Aturan bisnis)
 - [x] Status barang Tersedia, Dipesan, Terjual

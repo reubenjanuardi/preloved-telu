@@ -3,8 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const AUTH = ["/login", "/register"];
 // Pengunjung boleh menjelajah tanpa login; semua aksi wajib login.
+// /api/health dipakai healthcheck Docker dan CI, jadi harus terbuka.
 const bolehTanpaLogin = (path: string) =>
-  path === "/" || path === "/cari" || /^\/barang\/[^/]+$/.test(path) || AUTH.includes(path);
+  path === "/" || path === "/cari" || path === "/api/health" || /^\/barang\/[^/]+$/.test(path) || AUTH.includes(path);
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

@@ -32,13 +32,13 @@ export async function daftar(_: FormState, fd: FormData): Promise<FormState & { 
   if (error) return { error: error.message };
   // Supabase mengembalikan user tanpa identities jika email sudah terdaftar
   if (data.user && data.user.identities?.length === 0) return { error: "Email sudah terdaftar, silakan login" };
-  return { ok: "Kode verifikasi 6 digit sudah dikirim ke email kampus kamu", email: p.data.email };
+  return { ok: "Kode verifikasi sudah dikirim ke email kampus kamu", email: p.data.email };
 }
 
 export async function verifikasiEmail(_: FormState, fd: FormData): Promise<FormState & { email?: string }> {
   const email = String(fd.get("email") ?? "");
   const token = String(fd.get("token") ?? "").trim();
-  if (!/^[0-9]{6}$/.test(token)) return { error: "Kode harus 6 digit", email };
+  if (!/^[0-9]{6,10}$/.test(token)) return { error: "Kode verifikasi tidak valid", email };
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
   if (error) return { error: "Kode salah atau kedaluwarsa", email };

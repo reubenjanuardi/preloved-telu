@@ -11,8 +11,11 @@ import { Input } from "@/components/ui/input";
 export function LoginForm({ next }: { next: string }) {
   const [state, action] = useActionState(login, undefined);
   return (
-    <form action={action} className="grid gap-4 rounded-xl border bg-card p-5">
-      <h2 className="text-lg font-semibold">Masuk</h2>
+    <form action={action} className="grid gap-5">
+      <div className="grid gap-1.5">
+        <h2 className="text-2xl font-semibold tracking-tight">Masuk</h2>
+        <p className="text-sm text-muted-foreground">Pakai email kampus dan password akunmu.</p>
+      </div>
       <input type="hidden" name="next" value={next} />
       <Field label="Email kampus" htmlFor="email">
         <Input id="email" name="email" type="email" autoComplete="email" required placeholder="nama@student.telkomuniversity.ac.id" className="placeholder:text-sm sm:text-sm" />
@@ -21,9 +24,9 @@ export function LoginForm({ next }: { next: string }) {
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </Field>
       <FormMessage state={state} />
-      <SubmitButton size="lg">Masuk</SubmitButton>
-      <p className="text-center text-sm">
-        Belum punya akun? <Link href="/register" className="text-primary underline">Daftar</Link>
+      <SubmitButton size="lg" className="mt-1">Masuk</SubmitButton>
+      <p className="text-sm text-muted-foreground">
+        Belum punya akun? <Link href="/register" className="font-medium text-primary underline underline-offset-4">Daftar dengan email kampus</Link>
       </p>
     </form>
   );

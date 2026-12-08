@@ -15,22 +15,31 @@ export default function RegisterPage() {
 
   if (email) {
     return (
-      <form action={otpAction} className="grid gap-4 rounded-xl border bg-card p-5">
-        <h2 className="text-lg font-semibold">Verifikasi email</h2>
-        <p className="text-sm text-muted-foreground">Masukkan kode verifikasi yang dikirim ke <b>{email}</b>. Cek juga folder spam.</p>
+      <form action={otpAction} className="grid gap-5">
+        <div className="grid gap-1.5">
+          <h2 className="text-2xl font-semibold tracking-tight">Cek email kampusmu</h2>
+          <p className="text-sm text-muted-foreground">
+            Kode verifikasi sudah dikirim ke{" "}
+            {/* email kampus panjang tanpa spasi: harus boleh patah supaya tidak keluar dari kolom */}
+            <span className="font-medium break-all text-foreground">{email}</span>. Tidak ada di kotak masuk? Cek folder spam.
+          </p>
+        </div>
         <input type="hidden" name="email" value={email} />
         <Field label="Kode verifikasi" htmlFor="token">
-          <Input id="token" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} required className="text-center text-lg tracking-[0.5em]" />
+          <Input id="token" name="token" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} required autoFocus className="h-14 pl-[0.35em] text-center text-2xl font-semibold tracking-[0.35em] tabular-nums sm:h-14 sm:text-2xl" />
         </Field>
         <FormMessage state={otp} />
-        <SubmitButton size="lg">Verifikasi</SubmitButton>
+        <SubmitButton size="lg" className="mt-1">Verifikasi dan aktifkan akun</SubmitButton>
       </form>
     );
   }
 
   return (
-    <form action={regAction} className="grid gap-4 rounded-xl border bg-card p-5">
-      <h2 className="text-lg font-semibold">Daftar</h2>
+    <form action={regAction} className="grid gap-5">
+      <div className="grid gap-1.5">
+        <h2 className="text-2xl font-semibold tracking-tight">Buat akun</h2>
+        <p className="text-sm text-muted-foreground">Kode verifikasi akan dikirim ke email kampusmu.</p>
+      </div>
       <Field label="Nama" htmlFor="nama">
         <Input id="nama" name="nama" autoComplete="name" required />
       </Field>
@@ -44,9 +53,9 @@ export default function RegisterPage() {
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
       </Field>
       <FormMessage state={reg} />
-      <SubmitButton size="lg">Daftar</SubmitButton>
-      <p className="text-center text-sm">
-        Sudah punya akun? <Link href="/login" className="text-primary underline">Masuk</Link>
+      <SubmitButton size="lg" className="mt-1">Daftar dan kirim kode</SubmitButton>
+      <p className="text-sm text-muted-foreground">
+        Sudah punya akun? <Link href="/login" className="font-medium text-primary underline underline-offset-4">Masuk</Link>
       </p>
     </form>
   );

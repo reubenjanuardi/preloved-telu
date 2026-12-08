@@ -11,6 +11,7 @@ pnpm install
 cp .env.example .env.local   # isi
 pnpm dev
 pnpm test:db                 # uji skema + aturan bisnis di postgres:16 (butuh Docker)
+node scripts/buat-ikon.mjs   # buat ulang favicon + ikon PWA dari scripts/aset/logo-telu.png
 ```
 
 ## Setup layanan (sekali)

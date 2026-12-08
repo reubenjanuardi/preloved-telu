@@ -1,0 +1,159 @@
+name: Deploy ke VPS
+
+# Alur: lint & tipe -> build image -> push ke GHCR -> SSH ke VPS -> pull image -> up -d.
+# Image diberi tag `sha-<commit>` dan `latest`; VPS selalu menjalankan tag sha supaya rollback mudah.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-produksi
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  quality:
+    name: Lint & tipe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.15.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Pasang dependensi
+        run: pnpm install --frozen-lockfile
+
+      - name: Pemeriksaan tipe
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: pnpm lint
+
+  build:
+    name: Build & push image
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login ke GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Metadata image
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=long,prefix=sha-
+
+      # NEXT_PUBLIC_* di-inline saat build, jadi harus tersedia di sini. Nilainya publik
+      # (anon key Supabase, domain gambar) dan disimpan sebagai repository variables.
+      - name: Build & push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+            NEXT_PUBLIC_R2_PUBLIC_URL=${{ vars.NEXT_PUBLIC_R2_PUBLIC_URL }}
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app
+
+  deploy:
+    name: Deploy ke VPS
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Salin berkas compose ke VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          source: "deploy/docker-compose.yml"
+          target: /opt/stacks/preloved
+          overwrite: true
+          strip_components: 1
+
+      - name: Pull image dan jalankan ulang container
+        uses: appleboy/ssh-action@v1
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRELOVED_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script_stop: true
+          envs: GHCR_USER,GHCR_TOKEN,PRELOVED_IMAGE
+          script: |
+            set -euo pipefail
+            cd /opt/stacks/preloved
+
+            echo "== Login GHCR =="
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+            echo "== Simpan tag image ke .env =="
+            if grep -q '^PRELOVED_IMAGE=' .env; then
+              sed -i "s|^PRELOVED_IMAGE=.*|PRELOVED_IMAGE=${PRELOVED_IMAGE}|" .env
+            else
+              echo "PRELOVED_IMAGE=${PRELOVED_IMAGE}" >> .env
+            fi
+
+            echo "== Pull image $PRELOVED_IMAGE =="
+            docker compose pull app
+
+            echo "== Jalankan ulang container =="
+            docker compose up -d --remove-orphans
+
+            echo "== Tunggu healthcheck =="
+            for i in $(seq 1 30); do
+              if docker compose exec -T app \
+                node -e "fetch('http://172.19.0.1:3100/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then
+                echo "Aplikasi sehat setelah ${i} percobaan."
+                break
+              fi
+              if [ "$i" -eq 30 ]; then
+                echo "Aplikasi tidak sehat, log terakhir:"
+                docker compose logs --tail=80 app
+                exit 1
+              fi
+              sleep 3
+            done
+
+            echo "== Bersihkan image lama =="
+            docker image prune -f

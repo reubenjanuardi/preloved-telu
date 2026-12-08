@@ -38,5 +38,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|sw.js|swe-worker|manifest.webmanifest|icons/|apple-touch-icon.png|favicon.ico).*)"],
+  // Berkas statis harus dilewati proxy; kalau tidak, favicon/ikon PWA ter-redirect ke /login.
+  matcher: [
+    "/((?!_next/static|_next/image|sw.js|swe-worker|manifest.webmanifest|icons/|apple-touch-icon.png|favicon.ico|icon.svg).*)",
+  ],
 };

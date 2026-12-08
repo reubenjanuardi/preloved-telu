@@ -42,7 +42,7 @@ export function BarangForm({ action, barang }: { action: Action; barang?: Barang
   }
 
   return (
-    <form ref={form} action={formAction} className="grid gap-4 rounded-xl border bg-card p-4">
+    <form ref={form} action={formAction} className="grid w-full max-w-xl gap-4 rounded-xl border bg-card p-4">
       <Field label="Foto barang" htmlFor="foto_url">
         <UploadFoto name="foto_url" folder="barang" defaultUrl={barang?.foto_url} onUploaded={setFoto} />
       </Field>

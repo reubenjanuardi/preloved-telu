@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { rupiah, type Barang } from "@/lib/data";
 
 export function BarangCard({ b, priority }: { b: Barang; priority?: boolean }) {
   return (
-    <Link href={`/barang/${b.id}`} className="group overflow-hidden rounded-xl border bg-card focus-visible:ring-3 focus-visible:ring-ring/50 outline-none">
+    <Link href={`/barang/${b.id}`} className="group min-w-0 overflow-hidden rounded-xl border bg-card outline-none transition-colors hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted">
       <div className="relative aspect-square bg-muted">
-        <Image src={b.foto_url} alt={b.nama} fill sizes="(max-width: 640px) 50vw, 200px" className="object-cover" priority={priority} />
+        <Image src={b.foto_url} alt={b.nama} fill sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 220px" className="object-cover" priority={priority} />
       </div>
       <div className="p-2.5">
         <p className="line-clamp-2 text-sm font-medium group-hover:underline">{b.nama}</p>
@@ -18,7 +19,13 @@ export function BarangCard({ b, priority }: { b: Barang; priority?: boolean }) {
 }
 
 export function BarangGrid({ items }: { items: Barang[] }) {
-  if (!items.length) return <p className="py-10 text-center text-muted-foreground">Belum ada barang.</p>;
+  if (!items.length)
+    return (
+      <div className="grid justify-items-center gap-3 py-10 text-center">
+        <p className="text-muted-foreground">Belum ada barang tersedia di sini. Punya barang tidak terpakai? Pasang di katalog.</p>
+        <Link href="/jual" className={buttonVariants({ variant: "outline" })}>Jual barang</Link>
+      </div>
+    );
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
       {items.map((b, i) => (

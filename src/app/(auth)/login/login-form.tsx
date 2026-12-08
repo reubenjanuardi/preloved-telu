@@ -15,7 +15,7 @@ export function LoginForm({ next }: { next: string }) {
       <h2 className="text-lg font-semibold">Masuk</h2>
       <input type="hidden" name="next" value={next} />
       <Field label="Email kampus" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required placeholder="nama@student.telkomuniversity.ac.id" className="text-sm" />
+        <Input id="email" name="email" type="email" autoComplete="email" required placeholder="nama@student.telkomuniversity.ac.id" className="placeholder:text-sm sm:text-sm" />
       </Field>
       <Field label="Password" htmlFor="password">
         <Input id="password" name="password" type="password" autoComplete="current-password" required />

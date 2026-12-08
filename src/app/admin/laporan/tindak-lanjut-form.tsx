@@ -18,7 +18,7 @@ export function TindakLanjutForm({ action, status, catatan }: { action: (s: Form
       </select>
       <Textarea name="catatan" defaultValue={catatan} placeholder="Catatan tindak lanjut" rows={2} aria-label="Catatan admin" />
       <FormMessage state={state} />
-      <SubmitButton size="sm" className="justify-self-start">Simpan</SubmitButton>
+      <SubmitButton className="justify-self-start">Simpan</SubmitButton>
     </form>
   );
 }

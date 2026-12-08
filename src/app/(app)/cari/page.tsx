@@ -22,6 +22,7 @@ export default async function Cari({ searchParams }: PageProps<"/cari">) {
 
   return (
     <div className="grid gap-4">
+      <h1 className="sr-only">Cari barang</h1>
       <form className="grid gap-2 sm:grid-cols-[1fr_200px_auto]" role="search">
         <Input name="q" defaultValue={q} placeholder="Cari nama barang, mis. kipas angin" aria-label="Kata kunci" />
         <select name="kategori" defaultValue={kategori} className={selectClass} aria-label="Kategori">

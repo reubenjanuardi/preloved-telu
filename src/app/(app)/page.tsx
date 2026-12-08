@@ -18,7 +18,7 @@ export default async function Beranda({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="grid gap-4">
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="-mx-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none]">
         {KATEGORI.map((k) => (
           <Link key={k} href={`/cari?kategori=${encodeURIComponent(k)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>{k}</Link>
         ))}

@@ -10,6 +10,8 @@ export const STATUS_TRANSAKSI: Record<string, string> = {
   selesai: "Selesai",
   dibatalkan: "Dibatalkan",
 };
+export const STATUS_BARANG: Record<string, string> = { tersedia: "Tersedia", dipesan: "Dipesan", terjual: "Terjual" };
+
 export const STATUS_LAPORAN: Record<string, string> = {
   menunggu: "Menunggu",
   diproses: "Diproses",

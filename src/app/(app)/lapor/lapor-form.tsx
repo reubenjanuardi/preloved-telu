@@ -13,7 +13,7 @@ export function LaporForm({ transaksi, pilih }: { transaksi: { id: string; label
   const [state, action] = useActionState(kirimLaporan, undefined);
   if (!transaksi.length) return <p className="text-sm text-muted-foreground">Laporan hanya bisa dibuat untuk transaksi yang sudah diterima penjual.</p>;
   return (
-    <form action={action} className="grid gap-4 rounded-xl border bg-card p-4">
+    <form action={action} className="grid w-full max-w-xl gap-4 rounded-xl border bg-card p-4">
       <Field label="Transaksi" htmlFor="transaksi_id">
         <select id="transaksi_id" name="transaksi_id" required defaultValue={transaksi.some((t) => t.id === pilih) ? pilih : ""} className={selectClass}>
           <option value="" disabled>Pilih transaksi</option>

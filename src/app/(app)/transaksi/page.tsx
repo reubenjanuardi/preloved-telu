@@ -36,6 +36,7 @@ export default async function Transaksi() {
 
   return (
     <div className="grid gap-6">
+      <h1 className="text-lg font-semibold">Transaksi</h1>
       <Bagian judul="Sebagai Pembeli" items={beli} sebagai="pembeli" />
       <Bagian judul="Sebagai Penjual" items={jual} sebagai="penjual" />
     </div>
@@ -45,39 +46,48 @@ export default async function Transaksi() {
 function Bagian({ judul, items, sebagai }: { judul: string; items: Trx[]; sebagai: "pembeli" | "penjual" }) {
   return (
     <section className="grid gap-3">
-      <h2 className="text-lg font-semibold">{judul}</h2>
-      {!items.length && <p className="text-sm text-muted-foreground">Belum ada transaksi.</p>}
+      <h2 className="font-semibold">{judul}</h2>
+      {!items.length && (
+        <p className="text-sm text-muted-foreground">
+          Belum ada transaksi.{" "}
+          {sebagai === "pembeli" ? (
+            <>Pilih barang di <Link href="/" className="text-primary underline">katalog</Link> lalu ajukan COD.</>
+          ) : (
+            <>Pasang barang lewat <Link href="/jual" className="text-primary underline">Jual</Link> agar pembeli bisa mengajukan.</>
+          )}
+        </p>
+      )}
       {items.map((t) => (
         <article key={t.id} className="grid gap-2 rounded-xl border bg-card p-3 text-sm">
           <div className="flex items-start justify-between gap-2">
-            <div>
+            <div className="min-w-0 [overflow-wrap:anywhere]">
               {t.barang ? <Link href={`/barang/${t.barang.id}`} className="font-medium hover:underline">{t.barang.nama}</Link> : <span className="font-medium">Barang dihapus</span>}
               {t.barang && <p className="text-primary">{rupiah(t.barang.harga)}</p>}
             </div>
-            <Badge variant={t.status === "selesai" ? "default" : t.status === "dibatalkan" ? "destructive" : "secondary"}>{STATUS_TRANSAKSI[t.status]}</Badge>
+            <Badge className="shrink-0" variant={t.status === "selesai" ? "default" : t.status === "dibatalkan" ? "destructive" : "secondary"}>{STATUS_TRANSAKSI[t.status]}</Badge>
           </div>
           <p className="text-muted-foreground">
             COD: {t.titik.nama_lokasi} ({t.titik.gedung}) · {sebagai === "pembeli" ? `Penjual: ${t.penjual.nama}` : `Pembeli: ${t.pembeli.nama}`}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-2">
             {sebagai === "penjual" && t.status === "diajukan" && (
               <>
-                <ActionButton size="sm" action={terimaTransaksi.bind(null, t.id)}>Terima</ActionButton>
-                <ActionButton size="sm" variant="destructive" confirm="Tolak pengajuan ini?" action={batalkanTransaksi.bind(null, t.id)}>Tolak</ActionButton>
+                <ActionButton action={terimaTransaksi.bind(null, t.id)}>Terima</ActionButton>
+                <ActionButton variant="destructive" confirm="Tolak pengajuan ini?" action={batalkanTransaksi.bind(null, t.id)}>Tolak</ActionButton>
               </>
             )}
             {sebagai === "pembeli" && t.status === "diterima_penjual" && (
-              <ActionButton size="sm" confirm="Barang sudah kamu terima?" action={konfirmasiTransaksi.bind(null, t.id)}>Barang Diterima</ActionButton>
+              <ActionButton confirm="Barang sudah kamu terima?" action={konfirmasiTransaksi.bind(null, t.id)}>Barang Diterima</ActionButton>
             )}
             {((sebagai === "pembeli" && t.status === "diajukan") || t.status === "diterima_penjual") && (
-              <ActionButton size="sm" variant="outline" confirm="Batalkan transaksi ini?" action={batalkanTransaksi.bind(null, t.id)}>Batalkan</ActionButton>
+              <ActionButton variant="outline" confirm="Batalkan transaksi ini?" action={batalkanTransaksi.bind(null, t.id)}>Batalkan</ActionButton>
             )}
             {t.status !== "diajukan" && (
-              <Link href={`/lapor?transaksi=${t.id}`} className="self-center text-xs text-muted-foreground underline">Laporkan penipuan</Link>
+              <Link href={`/lapor?transaksi=${t.id}`} className="inline-flex min-h-11 items-center px-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground sm:min-h-0">Laporkan penipuan</Link>
             )}
           </div>
           {sebagai === "pembeli" && t.status === "selesai" &&
-            (t.rating ? <p>Rating kamu: {"★".repeat(t.rating.nilai)}{"☆".repeat(5 - t.rating.nilai)}</p> : <RatingForm action={beriRating.bind(null, t.id)} />)}
+            (t.rating ? <p>Rating kamu: {t.rating.nilai} dari 5</p> : <RatingForm action={beriRating.bind(null, t.id)} />)}
         </article>
       ))}
     </section>

@@ -36,15 +36,15 @@ export default async function DetailBarang({ params }: PageProps<"/barang/[id]">
       <div className="relative aspect-square overflow-hidden rounded-xl border bg-muted">
         <Image src={b.foto_url} alt={b.nama} fill priority sizes="(max-width: 768px) 100vw, 450px" className="object-cover" />
       </div>
-      <div className="grid content-start gap-3">
+      <div className="grid min-w-0 content-start gap-3">
         <div className="flex flex-wrap gap-2">
           <Badge variant="secondary">{b.kategori}</Badge>
           <Badge variant="outline">{b.kondisi}</Badge>
           {b.status !== "tersedia" && <Badge>{b.status === "dipesan" ? "Dipesan" : "Terjual"}</Badge>}
         </div>
-        <h1 className="text-xl font-semibold">{b.nama}</h1>
+        <h1 className="text-xl font-semibold [overflow-wrap:anywhere]">{b.nama}</h1>
         <p className="text-2xl font-bold text-primary">{rupiah(b.harga)}</p>
-        <p className="whitespace-pre-line text-sm">{b.deskripsi}</p>
+        <p className="whitespace-pre-line text-sm [overflow-wrap:anywhere]">{b.deskripsi}</p>
         <div className="rounded-lg border bg-card p-3 text-sm">
           <p className="font-medium">Penjual: {b.penjual.nama}</p>
           <p className="flex items-center gap-1 text-muted-foreground">

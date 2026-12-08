@@ -11,14 +11,14 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "PreLoved", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#b5121b", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#b5121b", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="id" className={`${geistSans.variable} h-full bg-background antialiased`}>
       <body className="min-h-full flex flex-col bg-muted/30">
         {children}
-        <Toaster richColors position="top-center" />
+        <Toaster richColors theme="light" position="top-center" />
       </body>
     </html>
   );

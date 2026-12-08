@@ -10,4 +10,4 @@ export function Field({ label, htmlFor, children }: { label: string; htmlFor: st
 }
 
 export const selectClass =
-  "h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-11 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-base sm:h-8 sm:text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";

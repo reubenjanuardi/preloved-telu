@@ -37,8 +37,9 @@ jobs:
       - name: Pasang dependensi
         run: pnpm install --frozen-lockfile
 
+      # PageProps/LayoutProps dibuat oleh Next saat typegen; tanpa langkah ini tsc gagal di checkout bersih.
       - name: Pemeriksaan tipe
-        run: npx tsc --noEmit
+        run: pnpm typecheck
 
       - name: Lint
         run: pnpm lint
